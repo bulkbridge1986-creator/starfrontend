@@ -1,0 +1,14 @@
+The small cutout tool in photo/ (the Flyers page's busy-background cutout, run on the phone):
+
+- u2netp.onnx — U²-Net, the small version u2netp: "U²-Net: Going Deeper with Nested U-Structure for Salient Object Detection",
+  Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R. Zaiane and Martin Jagersand, University of Alberta, Pattern
+  Recognition 2020. Apache License 2.0 (https://github.com/xuebinqin/U-2-Net). The ONNX form is the one published by rembg
+  (Daniel Gatis, MIT License, https://github.com/danielgatis/rembg, release v0.0.0). Unchanged.
+  SHA-256 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8 — checked by the app before every use.
+- It runs on ONNX Runtime Web 1.17.3 (Microsoft Corporation, MIT License), the runtime the scanner already carries in scanner/pp/.
+
+The Apache License 2.0 text is in scanner/LICENSE-tesseract.js.txt beside the app.
+
+Accepted by Muhanad, 17 Dec 2026 00:33 – 00:34 (by voice), after being told who made it, under his rules for a downloaded model
+(16 Dec 2026): a safe file type · one fixed file, its fingerprint checked · no outside call — with one exception he allowed: the file
+comes from the open project that converted it, not the makers' own account (the makers share a PyTorch file, a type that can carry code).
