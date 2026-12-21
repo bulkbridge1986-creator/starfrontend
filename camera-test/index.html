@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src blob: data:;media-src blob: mediastream:;connect-src 'none';form-action 'none';base-uri 'none'">
+<title>Camera test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2ef;color:#14211b;font:16px/1.4 -apple-system,system-ui,Roboto,sans-serif;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto}h1{font-size:24px;margin:4px 0}h2{font-size:18px;margin:24px 0 6px}p{margin:6px 0 12px}.q{color:#4d5d55;font-size:15px}
+button,.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:8px 0;padding:8px 14px;border:1px solid #c5d0ca;border-radius:12px;background:#fff;color:#14211b;font-family:inherit;font-weight:700;font-size:16px;line-height:1.2;text-align:center;-webkit-tap-highlight-color:transparent}
+.go{background:#177a50;border-color:#177a50;color:#fff}button:disabled{opacity:.4}[hidden]{display:none!important}
+.v{position:relative;border-radius:14px;overflow:hidden;background:#000}video{display:block;width:100%;max-height:62vh;object-fit:contain}
+.box{position:absolute;left:35%;right:35%;top:38%;bottom:38%;border:2px solid #fff;border-radius:6px;box-shadow:0 0 0 1px #0008}
+.card{background:#fff;border:1px solid #d5ddd8;border-radius:14px;padding:12px;margin:10px 0}canvas{display:block;width:100%;border-radius:8px;background:#ddd}
+.card b{display:block;margin-bottom:6px}.card small{display:block;margin-top:6px;color:#4d5d55;font-size:14px}ul{margin:0;padding-left:18px;font-size:15px}li{overflow-wrap:anywhere}.bad{color:#a3231b;font-weight:600}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+</style></head><body><main>
+<h1>Camera test</h1>
+<p>Checks how clear this phone's camera is inside a web page. Takes about a minute.</p>
+<p class="q">Nothing is saved or sent. The pictures stay on this phone unless you tap Share.</p>
+<h2>1. Take a test shot</h2>
+<p>Stand a product with small print on a table. Fill the screen with it and keep the print inside the white box.</p>
+<button class="go" id="start">Open the camera</button><p class="bad" id="err" role="alert" hidden></p>
+<div id="live" hidden><div class="v"><video id="v" playsinline muted autoplay></video><div class="box"></div></div>
+<button class="go" id="shot" disabled>Take the test shot</button><button id="flip" hidden>Try the next camera</button></div>
+<h2>2. Take the same shot with the phone's own camera</h2>
+<p>Same product, same distance, print in the middle.</p>
+<label class="b" for="file">Open the phone's camera</label><input id="file" type="file" accept="image/*" capture="environment">
+<h2>3. Compare the print</h2><p id="none" class="q">Your two shots show here, zoomed in on the middle.</p>
+<div class="card" id="c1" hidden><b>Inside the web page</b><canvas id="k1"></canvas><small id="s1"></small></div>
+<div class="card" id="c2" hidden><b>The phone's own camera</b><canvas id="k2"></canvas><small id="s2"></small></div>
+<h2>4. Send the result back</h2><div class="card"><ul id="info"><li>Open the camera first.</li></ul></div>
+<button class="go" id="share" disabled>Share the result</button><p class="q" id="said" role="status"></p>
+</main><script>
+(function(){'use strict';
+var $=function(i){return document.getElementById(i);},S={stream:null,track:null,cams:[],at:-1,shot:null,own:null,tried:{}},SIZE={width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30}};
+function err(t){$('err').textContent=t||'';$('err').hidden=!t;}
+function stop(){if(S.stream)S.stream.getTracks().forEach(function(t){t.stop();});S.stream=S.track=null;}
+function label(i){return (S.cams[i]&&S.cams[i].label)||'Camera '+(i+1);}
+function open(id){err('');$('shot').disabled=true;stop();var v=Object.assign({},SIZE);if(id)v.deviceId={exact:id};else v.facingMode={ideal:'environment'};
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){err('This browser gives a web page no camera. Open the link in Safari or Chrome, not inside another app.');return Promise.resolve();}
+ return navigator.mediaDevices.getUserMedia({audio:false,video:v}).then(function(s){S.stream=s;S.track=s.getVideoTracks()[0];$('live').hidden=false;$('start').hidden=true;var V=$('v');V.srcObject=s;
+  return Promise.resolve(V.play()).catch(function(){}).then(function(){return navigator.mediaDevices.enumerateDevices();}).then(function(ds){
+   var a=ds.filter(function(d){return d.kind==='videoinput';}),b=a.filter(function(d){return /back|rear|environment/i.test(d.label);});S.cams=b.length?b:a;
+   var cur='';try{cur=S.track.getSettings().deviceId||'';}catch(e){}S.at=S.cams.findIndex(function(d){return d.deviceId===cur;});if(S.at<0&&id)S.at=S.cams.findIndex(function(d){return d.deviceId===id;});$('flip').hidden=S.cams.length<2;
+   $('shot').disabled=false;focus();info();setTimeout(info,900);setTimeout(focus,900);});
+ }).catch(function(e){var n=e&&e.name;$('start').hidden=false;$('live').hidden=true;err(n==='NotAllowedError'||n==='SecurityError'?'The camera was not allowed. Allow it for this page, then tap Open the camera again.':n==='NotFoundError'?'No camera was found.':'The camera did not start ('+(n||'error')+'). Close other camera apps and try again.');});}
+function caps(){try{return S.track&&S.track.getCapabilities?S.track.getCapabilities()||{}:{};}catch(e){return {};}}
+function focus(){var c=caps();if(c.focusMode&&c.focusMode.indexOf&&c.focusMode.indexOf('continuous')>=0)S.track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(function(){});}
+function phone(){var u=navigator.userAgent,m=/OS (\d+[_\d]*) like Mac/.exec(u);if(/iPhone|iPad/.test(u))return (/iPad/.test(u)?'iPad':'iPhone')+(m?', iOS '+m[1].replace(/_/g,'.'):'')+(/CriOS/.test(u)?', Chrome':', Safari or in-app');m=/Android ([\d.]+)/.exec(u);return m?'Android '+m[1]:'Other';}
+function lines(){var L=['Phone: '+phone()];if(S.track||S.last){if(S.track){var s={},c=caps();try{s=S.track.getSettings()||{};}catch(e){}
+  S.last=['Camera: '+(S.at>=0?label(S.at):'back')+' ('+S.cams.length+' found)','Live view: '+$('v').videoWidth+' × '+$('v').videoHeight,'Largest offered: '+(c.width&&c.width.max?c.width.max+' × '+c.height.max:'not told'),'Page can set the focus: '+(c.focusMode&&c.focusMode.length?'yes ('+c.focusMode.join(', ')+')':'no'),'Page can take a real photo: '+(window.ImageCapture&&window.ImageCapture.prototype.takePhoto?'yes':'no')];}
+  L=L.concat(S.last);}
+ if(S.cams.length>1)L.push('All cameras: '+S.cams.map(function(d,i){return label(i);}).join('; '));
+ if(S.shot)L.push('Web page shot: '+S.shot.w+' × '+S.shot.h+', '+S.shot.cam);if(S.own)L.push('Phone photo: '+S.own.w+' × '+S.own.h);return L;}
+function info(){var u=$('info');u.textContent='';lines().forEach(function(t){var l=document.createElement('li');l.textContent=t;u.appendChild(l);});$('share').disabled=!(S.shot||S.own);}
+/* the middle 30 % of the shorter side, the same part of each, drawn at the same size */
+function crop(src,w,h,k){var q=Math.round(Math.min(w,h)*.3*1.0),c=$(k);c.width=c.height=720;var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,(w-q)/2,(h-q)/2,q,q,0,0,720,720);return q;}
+$('start').onclick=function(){open('');};
+$('flip').onclick=function(){if(S.cams.length<2)return;S.at=(S.at+1)%S.cams.length;open(S.cams[S.at].deviceId);};
+$('shot').onclick=function(){var V=$('v'),w=V.videoWidth,h=V.videoHeight;if(!w)return;var q=crop(V,w,h,'k1');S.shot={w:w,h:h,cam:label(Math.max(0,S.at))};$('s1').textContent=S.shot.cam+' · '+w+' × '+h+' · '+q+' pixels across this part';$('c1').hidden=false;$('none').hidden=true;info();$('c1').scrollIntoView({block:'center',behavior:'smooth'});};
+$('file').onchange=function(){var f=this.files&&this.files[0];this.value='';if(!f)return;var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var w=im.naturalWidth,h=im.naturalHeight,q=crop(im,w,h,'k2');S.own={w:w,h:h};$('s2').textContent=w+' × '+h+' · '+q+' pixels across this part';$('c2').hidden=false;$('none').hidden=true;URL.revokeObjectURL(u);info();$('c2').scrollIntoView({block:'center',behavior:'smooth'});if(S.stream){var t=S.track;if(!t||t.readyState!=='live'||t.muted)$('start').hidden=false;}};im.onerror=function(){URL.revokeObjectURL(u);err('That photo could not be opened.');};im.src=u;};
+function sheet(){var a=[['c1','k1','Inside the web page'],['c2','k2','The phone’s own camera']].filter(function(x){return !$(x[0]).hidden;}),L=lines(),c=document.createElement('canvas');c.width=760;c.height=20+a.length*780+L.length*34+20;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#14211b';var y=20;
+ a.forEach(function(r){x.font='700 26px sans-serif';x.fillText(r[2],20,y+28);x.drawImage($(r[1]),20,y+42,720,720);y+=780;});x.font='20px sans-serif';L.forEach(function(t){x.fillText(t.slice(0,78),20,y+24);y+=34;});return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.92);});}
+var ready=null;function prep(){ready=null;sheet().then(function(b){ready=b?new File([b],'camera-test.jpg',{type:'image/jpeg'}):null;});}
+new MutationObserver(function(){if(S.shot||S.own)prep();}).observe($('info'),{childList:true});
+$('share').onclick=function(){var t='Camera test\n'+lines().join('\n'),f=ready;$('said').textContent='';
+ if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:t}).then(function(){$('said').textContent='Shared.';},function(e){if(e&&e.name!=='AbortError')$('said').textContent='Sharing did not work. Take a screenshot instead.';});return;}
+ if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$('said').textContent='The details are copied. Paste them in a message, with a screenshot of the two pictures.';},function(){$('said').textContent='Take a screenshot of this page instead.';});else $('said').textContent='Take a screenshot of this page instead.';};
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;if(S.track&&S.track.readyState!=='live'){stop();$('live').hidden=true;$('start').hidden=false;}});
+window.addEventListener('pagehide',stop);
+})();
+</script></body></html>
